@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import "./Login.css";
 
 function Login() {
   const navigate = useNavigate();
+  const { signIn } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -13,7 +15,12 @@ function Login() {
     password: "",
   });
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const [authError, setAuthError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault();
 
     const newErrors = {
@@ -34,14 +41,28 @@ function Login() {
     }
 
     setErrors(newErrors);
+    setAuthError("");
 
     const hasErrors = Object.values(newErrors).some(
       (error) => error !== ""
     );
 
-    if (!hasErrors) {
-      navigate("/dashboard");
+    if (hasErrors) {
+      return;
     }
+
+    setLoading(true);
+
+    const { error } = await signIn(email, password);
+
+    setLoading(false);
+
+    if (error) {
+      setAuthError(error.message);
+      return;
+    }
+
+    navigate("/dashboard");
   };
 
   return (
@@ -91,8 +112,18 @@ function Login() {
             )}
           </div>
 
-          <button type="submit" className="login-button">
-            Login
+          {authError && (
+            <span className="error-message">
+              {authError}
+            </span>
+          )}
+
+          <button
+            type="submit"
+            className="login-button"
+            disabled={loading}
+          >
+            {loading ? "Logging in..." : "Login"}
           </button>
         </form>
 
